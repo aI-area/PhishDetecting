@@ -24,7 +24,7 @@ python benchmark_arm_baselines.py suite
 
 The suite qualifies all 5,000 prepared inputs and probabilities before five interleaved fresh-process trials per model at batch sizes 1 and 100. Labels must agree at threshold .5. Existing output files are preserved; use a fresh working copy for another run. The scripts use one numerical-library thread. Compare current outputs against the retained `results/phone_runtime_trials.csv`; a different device or runtime is a new hardware measurement.
 
-The cohort is the seed-42 sample from the 93,498-row PhishTank resource copy. Raw URLs are untrusted strings and need not be opened. Roy denotes its 17-descriptor RF configuration. TabNet denotes its final stacking ensemble, not neural TabNet inference.
+The phone benchmark uses a fixed 5,000-URL sample (2,705 benign and 2,295 phishing) drawn with seed 42 from a separate PhishTank/Common Crawl snapshot. The 93,788-URL external detection evaluation uses its own dataset snapshot. Raw URLs are untrusted strings and need not be opened. Roy denotes its 17-descriptor RF configuration. TabNet denotes its final stacking ensemble, not neural TabNet inference.
 
 ## Energy boundary
 
