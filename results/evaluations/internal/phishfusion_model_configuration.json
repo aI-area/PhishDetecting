@@ -1,0 +1,21 @@
+{
+  "model_sha256": "aa0f47ac1481cb71e585ba62f16bee6576a7683880147223deecd099ecf6d3eb",
+  "manifest_sha256": "4f40f45ba2a291001d3869666182408781d54afbe43c1db70aad35133bbdb0de",
+  "n": 11376,
+  "gamma": 0.3,
+  "alpha": 0.95,
+  "boosted_trees": 243,
+  "metrics": [
+    0.977232770745429,
+    0.9843500479080166,
+    0.9745454545454545,
+    0.9794232144275841,
+    0.9976943476930565
+  ],
+  "test_matrix_sha256": "bf796525659d862de7a6f08b8422aeab13730a14dbb45f073d23da98daf24235",
+  "saved_labels_sha256": "3abc6fb990c4332a8712fa43e8a019f00598e50b9b94bb3410edcbea74cb26bc",
+  "saved_decisions_sha256": "3bdb95fdd6c9540f226609b7e49bf722043fb9809c41a59352a857ed71c36673",
+  "prediction_decisions_exact": true,
+  "boosting_round_limit": 1000,
+  "seed": 42
+}

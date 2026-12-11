@@ -59,9 +59,9 @@ def main():
     root=args.pipeline_root.resolve(); sys.path.insert(0,str(root)); sys.path.insert(0,str(root/'experiments'))
     from feature_extraction import FeatureExtractor
     from model import FocalLossLGBM
-    from audit_shift_datasets import parse
+    from prepare_shift_cohorts import parse
     from run_litephish_failure_adversarial import natural_flags
-    fit=args.base/'full_source'; auditdir=args.base/'audit_v2'
+    fit=args.base/'full_source'; auditdir=args.base/'cohort_eligibility'
     verification=json.loads((fit/'verification.json').read_text())
     assert verification['status']=='SOURCE_FIT_VERIFIED' and set(verification['conditions'])==set(CONDITIONS)
     config=json.loads((fit/'configuration.json').read_text())

@@ -12,7 +12,7 @@ def main():
     if args.output.exists():
         raise FileExistsError('Choose a new output path to preserve existing data.')
     frames = []
-    for name in ('PhishFusion.csv', 'ebbu2017.csv', 'PhishStorm.csv'):
+    for name in ('PhishFusion.csv', 'ebbu2017.csv', 'phishstorm.csv'):
         frame = pd.read_csv(args.datasets/name, encoding='latin1')
         label = 'phishing' if 'phishing' in frame else 'label'
         frames.append(frame[['url', label]].rename(columns={label:'phishing'}))

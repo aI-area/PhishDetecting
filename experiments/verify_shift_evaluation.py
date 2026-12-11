@@ -59,7 +59,7 @@ def main():
             assert np.array_equal(frame.label,source.phishing.iloc[ids])
             assert np.array_equal(frame.url,source.url.iloc[ids])
         elif name in ('ExpertFusion_TE6','LitePhish_PhishTank'):
-            eligibility=pd.read_csv(args.base/'audit_v2'/(name+'_eligibility.csv.gz'))
+            eligibility=pd.read_csv(args.base/'cohort_eligibility'/(name+'_eligibility.csv.gz'))
             ids=eligibility.loc[eligibility.eligible_full_domain_disjoint,'row_id'].to_numpy(dtype=int)
             if qualification: ids=ids[:40]
             assert np.array_equal(frame.source_row_id,ids)

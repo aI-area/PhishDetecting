@@ -51,18 +51,20 @@ python test.py your_path/Phishtank/PhishTank.csv --artifacts artifacts/litephish
 
 The saved components in `artifacts/litephish` correspond to the 568-feature PhishFusion representation used in the objective and resource studies. Pickle/joblib files must only be loaded from a trusted source. Feature counts are source- and protocol-dependent, not universal constants. Training a new model does not automatically reproduce a frozen result unless the dataset bytes, row assignments, parameters, and environment also match.
 
-The canonical PhishFusion partition is [`manifests/PhishFusion.csv`](manifests/PhishFusion.csv): 86,098 training, 8,278 validation, and 11,376 test rows. Its per-row URL hashes bind the assignments to the released source order. Newly generated split manifests are separate partitions unless their row assignments match this manifest.
+The 105,752-row PhishFusion partition used for the representation studies is [`manifests/PhishFusion.csv`](manifests/PhishFusion.csv): 86,098 training, 8,278 validation, and 11,376 test rows. Its per-row URL hashes bind the assignments to the released source order. The internal model comparison uses a separate shared split. Its prediction files and matched test positions are in `results/evaluations/internal/`.
 
 ## Experiments and results
+
+[Evaluation records and verification commands](results/evaluations/README.md) cover the internal, transfer, external, repeated-split, focal-weighting, and temporal studies.
 
 | Main display | Analysis | Public entry points / records |
 |---|---|---|
 | Table II | Dataset composition | `dataset/`, `results/dataset_composition.csv`, `results/union_flow.csv` |
-| Table III | Internal comparisons, including Roy et al. | Shared-split runners; `run_roy_baseline.py`; `results/roy_phishfusion_predictions.csv` |
-| Table IV / Figure 3 | Four transfers | Cross-dataset runners; `results/cross_dataset_roc_points.csv.gz` |
+| Table III | Internal comparisons, including Roy et al. | `results/evaluations/internal/` |
+| Table IV / Figure 3 | Four transfers | `results/evaluations/transfer/`, `results/cross_dataset_roc_points.csv.gz` |
 | Table V | Matched-budget selectors | `compare_feature_selectors.py`; `results/selector_*.csv` |
-| Table VI | Paired focal-objective comparison | `run_focal_imbalance_ablation.py`, `compare_probability_objectives.py`; `results/objective_*` |
-| Table VII(a) | External PhishTank evaluation | Prediction evaluators; `results/roy_external_predictions.csv` |
+| Table VI | Paired focal-objective comparison | `experiments/analyze_focal_weighting.py`, `results/evaluations/focal_weighting/` |
+| Table VII(a) | External PhishTank evaluation | `results/evaluations/external/` |
 | Table VII(b) | External PhreshPhish comparison | `experiments/phreshphish/`; `results/phreshphish/` |
 | Table VIII | Physical smartphone quality and resources | `experiments/android/`; `results/phone_*.csv` |
 | Table IX | Source-only distribution-shift alternatives | `fit_shift_representations.py`, `evaluate_shift_conditions.py`; `results/distribution_shift_summary.csv` |

@@ -4,8 +4,6 @@
 \graphicspath{{image/}}
 \definecolor{supportingtext}{rgb}{0,0,0}
 \usepackage[ruled,vlined]{algorithm2e}
-\newcommand{\blue}[1]{{\color{black}#1}}
-\newenvironment{bluechange}{\color{black}}{}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
@@ -129,11 +127,17 @@ Table~\ref{tab:features} defines the 86 handcrafted descriptors. Ratio denominat
 \color{supportingtext}
 \section{Training-Only Parameter Selection}
 
-All representation fitting uses the source training partition, while hyperparameter selection uses only the source training and validation partitions. Validation phishing-class F1 selects \((\gamma,\alpha)=(0.55,0.90)\) when training LitePhish on PhishStorm, \((0.30,0.95)\) when training on Ebbu2017, and \((0.55,0.95)\) when training on PhishFusion. Target-dataset labels are not used for feature selection, model selection, or fitting. LitePhish retains 568 selected features when trained on PhishFusion; the source-specific cross-dataset configurations retain 939 features for PhishStorm and 821 for Ebbu2017.
+All representation fitting uses the source training partition, while hyperparameter selection uses only the source training and validation partitions. Transfer settings use source validation. The released 568-feature PhishFusion fit uses \((\gamma,\alpha)=(0.30,0.95)\). Target-dataset labels are not used for feature selection, model selection, or fitting. LitePhish retains 568 selected features when trained on PhishFusion; the source-specific cross-dataset configurations retain 939 features for PhishStorm and 821 for Ebbu2017.
 
 Character 2-/3-gram selection uses \(d_{\min}=5\), \(r_{\max}=1.0\), variance threshold \(\tau=10^{-5}\), composite weight \(\beta=0.5\), L1-logistic inverse-regularization \(C_{\mathrm{ng}}=0.5\), and \(K_{\mathrm{ng}}=5,000\). SDCS uses \(S=20\) subsamples, a subsampling fraction of 0.905, L1-logistic inverse-regularization \(C_{\mathrm{SDCS}}=0.191\), coefficient-selection threshold \(|w_j|>10^{-5}\), \(\tau_{\mathrm{stab}}=0.705\), \(w_m=0.318\), \(w_s=0.767\), \(\rho_{\max}=0.956\), and \(K=1,000\). Mutual information is estimated from at most 20,000 source-training observations.
 
-\paragraph{Comparator of Roy et al.} \blue{The empirical comparator implements the all-manual-feature Random Forest configuration in Table II of Roy et al., rather than their separate TF--IDF configuration. Its 17 published URL descriptors are classified by 100 trees with seed 42. Standard RF settings and a fixed shortener-domain list specify implementation details not provided in that study. Comparisons therefore concern this published manual-feature configuration under the common evaluation protocol.}
+\noindent\textbf{Reproduction of Roy et al.~[12].} We implement a best-effort reproduction of the manual-feature Random Forest (RF) configuration reported in Table~II of Roy et al.~[12]. Their study evaluates handcrafted URL descriptors and TF--IDF as separate feature representations; accordingly, our implementation follows the manual-feature configuration without incorporating TF--IDF. Specifically, we extract the 17 URL descriptors described in the original study and train an RF classifier with 100 decision trees and a fixed random seed of 42. For implementation details not explicitly specified by the authors, we use standard RF hyperparameters and a fixed URL-shortener domain list.
+
+For each evaluation scenario, the reproduced classifier is trained on the same source-training partition as
+LitePhish and evaluated on the identical test cohort. This includes domain-disjoint internal validation,
+four cross-dataset transfers, external evaluations, and the common smartphone workload. All comparisons
+use phishing as the positive class and a decision threshold of 0.5. These results represent the specified
+manual-feature RF configuration under our common evaluation protocol and should not be interpreted as an exact reproduction of every model or experimental setting reported by Roy et al.
 
 \section{Detailed Ablation Results}
 
@@ -143,7 +147,7 @@ Given the training-only feature pool $F_{\mathrm{all}}$, labels $Y$, stability i
 \begin{enumerate}
 \item Draw $S$ randomized training subsamples, fit L1-regularized logistic regression to each, and compute the selection frequency $\operatorname{Stab}(f)$ for every feature using coefficients satisfying $|w_j|>10^{-5}$.
 \item Retain $F_{\mathrm{stable}}=\{f:\operatorname{Stab}(f)\geq\tau_{\mathrm{stab}}\}$.
-\item Compute normalized mutual information and \blue{LightGBM gain} on $F_{\mathrm{stable}}$, and combine them as $\operatorname{HIScore}(f)=w_m\operatorname{Imp}_{\mathrm{mi}}(f)+(1-w_m)\operatorname{Imp}_{\mathrm{gbt}}(f)$.
+\item Compute normalized mutual information and LightGBM gain on $F_{\mathrm{stable}}$, and combine them as $\operatorname{HIScore}(f)=w_m\operatorname{Imp}_{\mathrm{mi}}(f)+(1-w_m)\operatorname{Imp}_{\mathrm{gbt}}(f)$.
 \item Rank features by $C(f)=w_s\operatorname{Stab}(f)+(1-w_s)\operatorname{HIScore}(f)$.
 \item Traverse the ranking and retain a feature only when its absolute Pearson correlation with every previously retained feature is below $\rho_{\max}$; stop when $K$ features have been retained or the ranking is exhausted.
 \end{enumerate}
@@ -186,7 +190,7 @@ Compact & Batched & 568 & 1.874 & {\color{supportingtext}--} & 227.67 & {\color{
 \end{tabular}}
 \end{table}
 
-{\color{supportingtext}Resource values in Table~\ref{tab:compact} are medians across four profiling passes for the raw and compact models. The five-model benchmark in the main manuscript reports means across three passes. Because the model representations, timing boundaries, and aggregation differ, the values are compared within each protocol.}
+{\color{supportingtext}Resource values in Table~\ref{tab:compact} are medians across four profiling passes. The x86-64 benchmark in Section 17 reports means across three passes. Each protocol specifies its representation, measurement boundary, and aggregation rule.}
 
 \section{Imbalance-Objective Analysis}
 
@@ -237,7 +241,7 @@ Clean-looking & Benign & 817 & 54 & .0661 (.0510,.0852) \\
 
 Counterfactual transformations probe sensitivity while preserving the original labels. A shortening-service proxy reduces recall from 0.9676 to 0.5535; clean-surface transformation reduces it to 0.7968; a reputable-host proxy reduces it to 0.9492; masking brand tokens in 1,035 applicable URLs reduces recall from 0.8850 to 0.8725. Separator obfuscation leaves recall unchanged within its paired interval, whereas percent-encoding the path slightly increases recall. These transformations do not resolve live redirects or establish the behavior of a complete browser navigation chain; they isolate lexical sensitivity.
 
-The popular-DNS stress cohort retains 89,937 names from the top 100,000 Umbrella ranks after exclusion of effective domains associated with known phishing samples. \blue{Each input is an HTTPS homepage URL constructed from a popular DNS name. These are popularity-based proxies, not individually verified benign browser visits.} At threshold 0.5, 74,175 names are labeled phishing, giving an 82.47\% proxy flag rate (Wilson 95\% CI: 82.22--82.72\%). \blue{This rate characterizes sensitivity to a homepage-dominated URL population; it is not a verified benign-navigation false-positive rate.}
+The popular-DNS stress cohort retains 89,937 names from the top 100,000 Umbrella ranks after exclusion of effective domains associated with known phishing samples. Each input is an HTTPS homepage URL constructed from a popular DNS name. These are popularity-based proxies, not individually verified benign browser visits. At threshold 0.5, 74,175 names are labeled phishing, giving an 82.47\% proxy flag rate (Wilson 95\% CI: 82.22--82.72\%). This rate characterizes sensitivity to a homepage-dominated URL population; it is not a verified benign-navigation false-positive rate.
 
 \section{Resource and Energy Measurement}
 
@@ -265,11 +269,40 @@ MUDS has 2.91 times the CPU-package URLs/J of LitePhish and also has the smalles
 
 \section{Paired Statistical Comparisons}
 
-Prediction-level comparisons span the three internal domain-disjoint datasets, four cross-dataset transfers, and the external cohort. Accuracy differences use exact McNemar tests and paired multinomial-bootstrap intervals; phishing-class F1 uses paired multinomial bootstrap; ROC-AUC uses paired DeLong tests. Holm correction is applied within each table and metric family. The analysis covers 72 LitePhish--baseline scenario pairs, excluding the separately reported comparator of Roy et al. On the external {\color{supportingtext}93,788-URL cohort (42,335 phishing and 51,453 benign)}, LitePhish exceeds all nine baselines in accuracy, phishing-class F1, and ROC-AUC after Holm correction. {\color{supportingtext}The direction and significance of differences vary across individual metrics and source--target settings. LitePhish obtains the highest phishing-class F1 in all four transfers, whereas the deep-learning models DEPHIDES and URLNet obtain the highest ROC-AUC in the two Ebbu2017-source transfers; the interpretation therefore distinguishes F1 performance from ranking performance.}
+
+Paired comparisons quantify differences in accuracy, phishing-class F1, and ROC-AUC. Accuracy uses exact McNemar tests and paired multinomial-bootstrap intervals; F1 uses paired multinomial bootstrap; ROC-AUC uses paired DeLong tests. Each external metric forms a Holm-correction family containing the ten LitePhish--baseline contrasts, including Roy et al. The 93,788-URL PhishTank comparison yields higher accuracy, F1, and ROC-AUC for LitePhish against all ten baselines ($p_{\mathrm{Holm}}\leq0.002$). Table~\ref{tab:external_paired} reports the corresponding effect sizes and nominal 95\% confidence intervals. These paired tests describe variation within the fixed test cohort rather than variation across independently trained models.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Paired LitePhish gains on the 93,788-URL PhishTank cohort. Entries give percentage-point gains with nominal 95\% confidence intervals. All 30 metric contrasts are significant after Holm correction within the ten-comparator family for each metric ($p_{\mathrm{Holm}}\leq0.002$).}
+\label{tab:external_paired}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrr}
+\toprule
+Comparator & Accuracy gain [95\% CI] & F1 gain [95\% CI] & ROC-AUC gain [95\% CI] \\
+\midrule
+Roy et al. & 16.89 [16.62, 17.16] & 23.94 [23.56, 24.32] & 15.26 [15.02, 15.49] \\
+MUDS & 17.91 [17.61, 18.20] & 26.86 [26.45, 27.27] & 7.62 [7.46, 7.77] \\
+E2Phish & 17.78 [17.50, 18.06] & 22.84 [22.48, 23.20] & 15.83 [15.59, 16.07] \\
+StealthPhisher & 13.44 [13.19, 13.68] & 15.71 [15.41, 16.00] & 10.17 [9.96, 10.38] \\
+GramBeddings & 7.29 [7.03, 7.56] & 10.46 [10.15, 10.79] & 1.04 [0.93, 1.15] \\
+TabNet & 10.95 [10.68, 11.22] & 14.37 [14.04, 14.70] & 4.11 [3.97, 4.26] \\
+URLNet & 10.28 [10.02, 10.54] & 13.57 [13.24, 13.90] & 4.82 [4.68, 4.95] \\
+CNN-Fusion & 7.57 [7.31, 7.83] & 11.03 [10.70, 11.35] & 1.30 [1.21, 1.39] \\
+Ebbu & 6.46 [6.19, 6.73] & 9.09 [8.77, 9.42] & 3.98 [3.81, 4.15] \\
+DEPHIDES & 4.85 [4.61, 5.08] & 6.88 [6.61, 7.16] & 0.51 [0.43, 0.58] \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Classification and ranking comparisons address distinct aspects of transfer. {\color{black} LitePhish attains the highest phishing-class F1 in three of the four transfers, while GramBeddings leads the PhishStorm-to-PhishFusion comparison;} the deep-learning models DEPHIDES and URLNet have the highest ROC-AUC in the two Ebbu2017-source transfers.
+
 
 \section{Merged-Corpus Keyword Analysis}
 
-The merged descriptive corpus combines PhishFusion, Ebbu2017, and PhishStorm for an aggregate analysis of URL-token distributions. \blue{Exact URL/label de-duplication of the three component corpora yields 125,510 phishing and 130,899 benign URLs, spanning 44,025 and 31,739 root domains, respectively. Root domains use the same offline ICANN Public Suffix List for every component and its union. Exact duplicates are removed without case-folding or URL rewriting; the component pool contains no exact-URL label conflicts.} Table~\ref{tab:merged_interpretability} summarizes its composition.
+The merged descriptive corpus combines PhishFusion, Ebbu2017, and PhishStorm for an aggregate analysis of URL-token distributions. Exact URL/label de-duplication of the three component corpora yields 125,510 phishing and 130,899 benign URLs, spanning 44,025 and 31,739 root domains, respectively. Root domains use the same offline ICANN Public Suffix List for every component and its union. Exact duplicates are removed without case-folding or URL rewriting; the component pool contains no exact-URL label conflicts. Table~\ref{tab:merged_interpretability} summarizes its composition.
 
 \begin{table}[ht]
 \centering
@@ -280,13 +313,13 @@ The merged descriptive corpus combines PhishFusion, Ebbu2017, and PhishStorm for
 \toprule
 Dataset & Label & URLs & Root domains & With path & With query \\
 \midrule
-Merged & Phishing & \blue{125,510} & \blue{44,025} & \blue{125,081} & \blue{33,245} \\
-       & Benign   & 130,899 & \blue{31,739} & \blue{130,899} & 6,245 \\
+Merged & Phishing & 125,510 & 44,025 & 125,081 & 33,245 \\
+       & Benign   & 130,899 & 31,739 & 130,899 & 6,245 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Figure~\ref{fig:merged_landscape} summarizes frequent lexical and domain-related tokens in the phishing subset. \blue{The lexical view counts URLs containing selected technical, authentication, and brand-associated tokens. The domain view counts phishing URLs by registrable root domain.} These visualizations characterize the observed corpus composition and are not domain-reputation scores.
+Figure~\ref{fig:merged_landscape} summarizes frequent lexical and domain-related tokens in the phishing subset. The lexical view counts URLs containing selected technical, authentication, and brand-associated tokens. The domain view counts phishing URLs by registrable root domain. These visualizations characterize the observed corpus composition and are not domain-reputation scores.
 
 \begin{figure}[ht]
 \centering
@@ -300,11 +333,11 @@ Figure~\ref{fig:merged_landscape} summarizes frequent lexical and domain-related
 \includegraphics[width=\linewidth]{Merged_Domain_Suffix_Tokens}
 \\[-2pt]\small (b) Frequent root domains
 \end{minipage}
-\caption{Descriptive token landscape of phishing URLs in the merged corpus. \blue{Bar lengths represent URL occurrence counts within each view.}}
+\caption{Descriptive token landscape of phishing URLs in the merged corpus. Bar lengths represent URL occurrence counts within each view.}
 \label{fig:merged_landscape}
 \end{figure}
 
-\blue{Figure~\ref{fig:merged_keywords} compares class-conditional URL counts for a fixed token list. A URL contributes at most once per token and may contain multiple listed tokens. These descriptive counts reflect collection sources and lexical composition; they are not the labels or importance scores of the fitted detector.}
+Figure~\ref{fig:merged_keywords} compares class-conditional URL counts for a fixed token list. A URL contributes at most once per token and may contain multiple listed tokens. These descriptive counts reflect collection sources and lexical composition; they are not the labels or importance scores of the fitted detector.
 
 \begin{center}
 \centering
@@ -313,11 +346,12 @@ Figure~\ref{fig:merged_landscape} summarizes frequent lexical and domain-related
 \label{fig:merged_keywords}
 \end{center}
 
-\begin{bluechange}
+
 The phishing root-domain union (44,025) is smaller than the component sum (16,716+8,922+18,640=44,278); the benign union (31,739) is smaller than 2,837+12,704+17,939=33,480. Cross-corpus repetition therefore cannot increase either class-specific domain count. Parsed path counts include the root path ``/''. The external 93,788-URL PhishTank/Common Crawl cohort is excluded from this descriptive development-corpus union.
-\end{bluechange}
+
 \begin{table}[ht]
-\centering\color{black}\small
+\centering
+\small
 \caption{Component-to-union accounting for descriptive keyword analysis. Removal counts denote duplicate occurrences, not distinct campaigns.}
 \label{tab:corpus_flow}
 \begin{tabular}{lrrrr}
@@ -330,17 +364,24 @@ Phishing & 137,834 & 12,324 & 125,510 & 0 \\
 \end{tabular}
 \end{table}
 
+\section*{Model Configuration and Evaluation Records}
+{\color{black}
+Table III evaluates archived shared domain-group splits. The common test positions contain 9,519 PhishStorm, 7,341 Ebbu2017, and 9,659 PhishFusion observations. One PhishFusion position is omitted for all models because the saved URL strings differ at that position. Table III reports the metrics recomputed from the same retained positions for each model.
+
+The released 568-feature PhishFusion fit uses seed 42 and $(\gamma,\alpha)=(.30,.95)$, with a 1,000-round limit. Its stored booster contains 243 trees. Scoring its saved 11,376-row test matrix reproduces the archived decisions and F1 of 0.9794232144. The compact fit in Table X has a 500-round limit and the same focal pair and seed. Its distinct stored booster also contains 243 trees and gives 0.9794232144 on the same evaluation partition.
+}
+
 \section{Interpretability Scope}
 
 The keyword-frequency, suffix, and SHAP summaries characterize associations within the observed data. They do not establish causal effects or guarantee that a token will retain the same direction under distribution shift. In particular, brand terms, shared-hosting patterns, and technical suffixes also occur in benign URLs. The high flag rate on the popular-DNS proxy and the counterfactual host transformations demonstrate why these features must be interpreted jointly rather than as deterministic indicators.
 
 \section{Scope of Physical-Device Measurements}
-\begin{bluechange}
+
 The physical evaluation uses one TECNO CH6i ARM64 smartphone running Android 13. It measures complete URL-to-prediction latency, process RSS, numerical agreement, and battery-side energy estimates for six models. It does not measure a browser extension, an automated warning policy, Raspberry Pi gateways, microcontrollers, or longitudinal consumer use. Repetition on one handset describes within-device variability, not device-to-device generalization. The original x86 latency, x86 CPU-package energy, and phone battery-side estimates are separate measurements with different hardware and boundaries.
-\end{bluechange}
+
 
 \section{Representation and Training Procedures}
-\begin{bluechange}
+
 The N-gram scorer combines normalized mutual information of observed count variables with absolute L1-logistic coefficients. The generic penalized loss is
 \[
 \min_{w,b}-N^{-1}\sum_i[y_i\log\sigma(w^Tx_i+b)+(1-y_i)\log(1-\sigma(w^Tx_i+b))]+\lambda\|w\|_1.
@@ -428,16 +469,17 @@ $f^{(0)}(x)\gets0$\;
 
 \KwRet Final model: $\hat{f}(x) = f^{(T)}(x)$\;
 \end{algorithm}
-\end{bluechange}
+
 
 \section{Matched-Budget Selector Comparison}
-\begin{bluechange}
+
 The fixed PhishFusion partition contains 86,098 training, 8,278 validation, and 11,376 test URLs, with disjoint effective-domain groups. The shared N-gram vocabulary and supervised N-gram scorer are fitted to training URLs only. This selector comparison uses minimum document count 5, maximum document fraction .95, count variance threshold $10^{-5}$, and 5,000 selected N-grams, combined with 86 handcrafted variables. Ten seeds (42--51) each select a common 90.5\% training subsample for every selector. SDCS determines the budget for that seed; all five comparators retain exactly that count. The full training partition fits each selected-column scaler and classifier. The held-out test rows are identical for every fit.
 
 SDCS uses 20 internal subsamples, fraction .905, recurrence threshold .705, $C=.191$, MI weight .318, recurrence weight .767, and correlation cutoff .956, with at most 1,000 variables. MI uses at most 20,000 source observations. The mRMR-Pearson comparator prefilters to 1,500 MI-ranked variables and greedily maximizes normalized MI minus the largest absolute correlation with the selected set. It is this specified variant, not an unspecified generic mRMR implementation. The downstream classifier uses $(\gamma,\alpha)=(.30,.95)$, 500 trees, 50 leaves, learning rate .15, minimum child size 40, L1/L2 penalties .1/.3, and seed 42 for every method. No outcome determines the feature budget or classifier settings.
-\end{bluechange}
+
 \begin{table}[ht]
-\centering\color{black}\small
+\centering
+\small
 \caption{Ten-seed matched-budget selector comparison. Predictive metrics are percentages; recurrence uses pairwise Jaccard; selection time is seconds.}
 
 \begin{tabular}{lrrrrrr}
@@ -454,18 +496,19 @@ mRMR-Pearson & 97.44 & 97.67 & 99.66 & 0.119 & 0.027 & 501.94 \\
 \end{tabular}
 \end{table}
 
-\begin{bluechange}
-All methods retain $530.9\pm8.8$ variables. SDCS combines 97.54\% mean F1, Jaccard recurrence .746, and mean absolute correlation .034. Relative to MI ranking, it has greater recurrence (.746 versus .529) and approximately half the mean absolute correlation (.034 versus .068), with a mean F1 difference of 0.22 percentage points. This combined profile supports the joint relevance--stability--redundancy design. SDCS also has greater recurrence than gain and mRMR-Pearson, but not ANOVA-F; L1 has similar recurrence. Mean F1 differences between SDCS and every comparator are non-significant under Holm-adjusted paired signed-rank tests ($p_{\mathrm{Holm}}=1.0$). This does not establish equivalence. ANOVA-F emphasizes repeatable marginal effects but retains more correlated variables; mRMR-Pearson yields low average correlation with greater seed sensitivity. Selection times include each method's fitting and ranking operations; MI time includes its score computation, and mRMR includes MI plus correlation pruning. Timings do not identify a uniformly fastest selection strategy.
-\end{bluechange}
+
+All methods retain $530.9\pm8.8$ variables. SDCS combines 97.54\% mean F1, Jaccard recurrence .746, and mean absolute correlation .034. Relative to MI ranking, SDCS achieves higher selection recurrence (.746 versus .529) and lower mean absolute correlation (.034 versus .068), although its mean F1 is 0.22 percentage points lower (97.54\% versus 97.76\%). This combined profile supports the joint relevance--stability--redundancy design. SDCS also has greater recurrence than gain and mRMR-Pearson, but not ANOVA-F; L1 has similar recurrence. Mean F1 differences between SDCS and every comparator are non-significant under Holm-adjusted paired signed-rank tests ($p_{\mathrm{Holm}}=1.0$). This does not establish equivalence. ANOVA-F emphasizes repeatable marginal effects but retains more correlated variables; mRMR-Pearson yields low average correlation with greater seed sensitivity. Selection times include each method's fitting and ranking operations; MI time includes its score computation, and mRMR includes MI plus correlation pruning. Timings do not identify a uniformly fastest selection strategy.
+
 
 \section{Probability Reliability and Cost-Sensitive Objectives}
-\begin{bluechange}
+
 Three training phishing-to-benign ratios (1:3, 1:5, 1:10), ten paired seeds (42--51), and four objectives yield 120 fitted classifiers. The same 568-column representation and source partition isolate objective effects. The validation and test phishing proportions are .462793 and .555995; they are not resampled to the training ratios. This controlled comparison isolates training prevalence and does not estimate precision at phishing-sparse deployment prevalences. Standard BCE, class-balanced BCE, focal weighting $(\gamma,\alpha)=(.55,.95)$, and $\alpha$-only weighting $(0,.95)$ share 500 boosting rounds. Fixed raw probabilities, validation-fitted sigmoid calibration, and raw validation-F1 thresholds are separate analyses. The calibrator is logistic regression on clipped probability logits ($10^{-12}$, $C=10^6$, lbfgs, 1,000 iterations), fitted exclusively on validation observations.
 
 For labels $y_i$ and phishing probabilities $p_i$, Brier score is $N^{-1}\sum_i(p_i-y_i)^2$, and log loss is $-N^{-1}\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)]$. With 15 equal-width bins $B_b$, $\mathrm{ECE}=\sum_b|B_b|N^{-1}|\overline p_b-\overline y_b|$. AP is the recall-increment-weighted average precision, not trapezoidal precision--recall area. MCC summarizes all four confusion-matrix cells as $(TP\,TN-FP\,FN)/\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}$.
-\end{bluechange}
+
 \begin{table}[ht]
-\centering\color{black}\scriptsize
+\centering
+\scriptsize
 \caption{Means over ten paired seeds. Raw, sigmoid-calibrated, and validation-threshold F1, AP and AUC are percentages. Brier, log loss and ECE use the raw probabilities.}
 \label{tab:probabilities}
 \begin{tabular}{lrrrrrrrrr}
@@ -488,30 +531,29 @@ Ratio & Objective & Raw F1 & Cal. F1 & Tuned F1 & AP & AUC & Brier & Log loss & 
 \end{tabular}
 \end{table}
 
-\begin{bluechange}
-The paired unit is the training seed, conditional on a fixed representation and test cohort. Pointwise 95\% intervals use Student's $t$ with nine degrees of freedom; two-sided Wilcoxon-Pratt tests and paired-$t$ sensitivity analyses retain the same contrasts. Holm families contain 54 raw comparisons, 54 calibrated comparisons, nine validation-threshold F1 comparisons, and 48 within-objective calibration comparisons. The 12-contrast F1-focused family is reported separately in Table~\ref{tab:focal}; its adjusted values are not interchangeable with the larger probability families. The minimum raw exact ten-pair signed-rank probability is .001953125, giving .10546875 at the first Holm step of a 54-comparison family. No contrast in that family can reach adjusted $p<.05$ with this test resolution; effect estimates and pointwise intervals describe the observed differences, while non-rejection does not establish equivalence. Identical adjusted values therefore reflect discrete probabilities and correction, not independently identical effect sizes.
+The paired unit is the training seed, conditional on a fixed representation and test cohort. Pointwise 95\% intervals use Student's $t$ with nine degrees of freedom; two-sided Wilcoxon-Pratt tests and paired-$t$ sensitivity analyses retain the same contrasts. Holm families contain 54 raw comparisons, 54 calibrated comparisons, nine validation-threshold F1 comparisons, and 48 within-objective calibration comparisons. {\color{black} The F1 study uses a separate family of 12 contrasts: three training ratios, two threshold rules, and two baselines (standard BCE and class-balanced BCE). Each contrast pairs seeds 42--51. For the three fixed-threshold focal-versus-standard contrasts, the raw signed-rank probability is 0.001953125 and the Holm-adjusted probability is 0.0234375.} The minimum raw exact ten-pair signed-rank probability is .001953125, giving .10546875 at the first Holm step of a 54-comparison family. No contrast in that family can reach adjusted $p<.05$ with this test resolution; effect estimates and pointwise intervals describe the observed differences, while non-rejection does not establish equivalence. Identical adjusted values therefore reflect discrete probabilities and correction, not independently identical effect sizes.
 
 Focal weighting reduces raw probability errors relative to standard BCE, while ranking metrics remain close and the $\alpha$-only comparator is competitive. After validation-based calibration or threshold selection, focal F1 does not consistently exceed the alternatives. Reliability diagrams pool seed-run predictions only for descriptive visualization; repeated predictions of the same URL do not create independent sample replicates.
-\end{bluechange}
+
 \begin{figure}[ht]\centering
 \includegraphics[width=.98\textwidth]{Focal_Calibration.pdf}
-\caption{\blue{Reliability curves for all four objectives under the three training ratios, before and after validation-only sigmoid calibration. Bins are fixed at 15 equal-width intervals; the diagonal denotes ideal calibration.}}
+\caption{Reliability curves for all four objectives under the three training ratios, before and after validation-only sigmoid calibration. Bins are fixed at 15 equal-width intervals; the diagonal denotes ideal calibration.}
 \end{figure}
 \begin{figure}[ht]\centering
 \includegraphics[width=.98\textwidth]{Focal_PR.pdf}
-\caption{\blue{Precision--recall characteristics for all four objectives and ten seeds per training ratio. The full probability range is retained; AP is calculated independently for each seed.}}
+\caption{Precision--recall characteristics for all four objectives and ten seeds per training ratio. The full probability range is retained; AP is calculated independently for each seed.}
 \end{figure}
 
 \section{Distribution-Shift Representations}
-\begin{bluechange}
 All three controlled representations use the same 105,752-row source corpus and domain-group partition: 86,098 training, 8,278 validation, and 11,376 test URLs. Vocabulary, supervised selection, and scalers are fitted only to training observations. The original and source-balanced representations retain 573 variables; hostname-identity reduction retains 487. These are controlled representation fits, distinct from the 568-column compactness analysis.
 
 Hostname-identity reduction removes seven identity/lookup descriptors and restricts N-grams to path/query text. Source-only balancing forms strata using URL scheme, training-derived length quartile, path depth (0,1,2+), and query presence. For class $y$ and stratum $g$, let $p_y(g)$ be its source-training relative frequency and $q(g)=[p_0(g)+p_1(g)]/2$. Existing observations are sampled within class with weights $\operatorname{clip}[q(g)/p_y(g),.2,5]$; cells without both classes receive weight one. Each class retains its original count. No target proportions or labels determine these weights. All models use seed 42, $(\gamma,\alpha)=(.55,.95)$, 500 trees, and threshold .5.
 
-Primary full-URL evaluation excludes normalized-URL duplicates, conflicting normalized labels, and source-domain overlap using a common eligibility mask for all three models. The snapshot cohort retains 94,717 URLs (42,263 phishing; 52,454 benign), while the PhishTank cohort retains 41,761 (22,917 phishing; 18,844 benign). Their labels are inherited annotations, not verified live browsing. Snapshot source components overlap in collection history; these cohorts are not asserted to be strictly temporally independent. Popular-domain stress URLs already use HTTPS homepage syntax, so that result is not explained by an absent URL scheme.
-\end{bluechange}
+Primary full-URL evaluation excludes normalized-URL duplicates, conflicting normalized labels, and source-domain overlap using a common eligibility mask for all three models. The external full-URL cohort contains 94,717 observations (42,263 phishing; 52,454 benign), and the source-domain-disjoint PhishTank cohort contains 41,761 (22,917 phishing; 18,844 benign). Labels follow the source annotations. Collection periods partly overlap, so these comparisons assess source-distribution differences rather than strictly prospective performance. The popular-domain stress cohort consists of HTTPS homepage URLs.
+
 \begin{table}[ht]
-\centering\color{black}\small
+\centering
+\small
 \caption{Controlled representation comparison; predictive metrics are percentages.}
 
 \begin{tabular}{lrrrrrrr}
@@ -521,9 +563,9 @@ Cohort & Representation & $n$ & Prec. & Recall & F1 & FPR & AUC \\
 Source test & Original & 11376 & 98.47 & 95.83 & 97.13 & 1.86 & 99.66 \\
 Source test & Source-balanced & 11376 & 97.96 & 92.52 & 95.16 & 2.42 & 99.46 \\
 Source test & Identity-reduced & 11376 & 98.70 & 97.22 & 97.95 & 1.60 & 99.77 \\
-Snapshot & Original & 94717 & 54.21 & 87.27 & 66.87 & 59.40 & 66.28 \\
-Snapshot & Source-balanced & 94717 & 63.06 & 90.91 & 74.47 & 42.91 & 76.72 \\
-Snapshot & Identity-reduced & 94717 & 55.81 & 84.37 & 67.18 & 53.82 & 65.62 \\
+Full-URL cohort & Original & 94717 & 54.21 & 87.27 & 66.87 & 59.40 & 66.28 \\
+Full-URL cohort & Source-balanced & 94717 & 63.06 & 90.91 & 74.47 & 42.91 & 76.72 \\
+Full-URL cohort & Identity-reduced & 94717 & 55.81 & 84.37 & 67.18 & 53.82 & 65.62 \\
 PhishTank & Original & 41761 & 76.82 & 86.39 & 81.32 & 31.70 & 86.22 \\
 PhishTank & Source-balanced & 41761 & 81.09 & 89.15 & 84.93 & 25.29 & 89.65 \\
 PhishTank & Identity-reduced & 41761 & 77.94 & 77.06 & 77.50 & 26.53 & 83.32 \\
@@ -531,20 +573,21 @@ PhishTank & Identity-reduced & 41761 & 77.94 & 77.06 & 77.50 & 26.53 & 83.32 \\
 \end{tabular}
 \end{table}
 
-\begin{bluechange}
+
 The balanced-minus-original F1 gains are 7.59 and 3.61 points on the two external full-URL cohorts, accompanied by lower FPR but a 1.97-point source-test F1 decrease. Fixed-model domain bootstrap intervals describe dependence among URLs within domains, not training-run uncertainty. On the positive-only temporal cohort, original and balanced controlled fits each detect 255/290 URLs, while identity reduction detects 249/290. These figures are distinct from the 256/290 result of the original temporal model. On the 89,937 homepage proxies, flag rates are 82.91\%, 86.98\%, and 91.37\% for original, balanced, and identity-reduced fits. The domain-masking alternative therefore does not remove source sensitivity across every population.
-\end{bluechange}
+
 
 \section{Physical ARM Smartphone Protocol}
-\begin{bluechange}
-The external PhishTank evaluation contains 93,788 URLs (51,453 benign; 42,335 phishing). The common resource benchmark uses a fixed workload of 5,000 full PhishTank URLs (2,705 benign; 2,295 phishing), sampled uniformly without replacement using NumPy RandomState(42), without class stratification or performance-based selection. The frozen cohort and sampling metadata are retained with the inference bundles. No exact URL in the resource workload overlaps the 86,098-row PhishFusion training partition. Resource-workload quality metrics characterize this common inference workload and are reported separately from the external-evaluation results.
+
+{\color{black} The 93,788-URL classification cohort and the smartphone workload derive from different PhishTank/Common Crawl snapshots. The 5,000-URL phone workload (2,705 benign, 2,295 phishing) was drawn using seed 42 and is shared across all mobile implementations. An exact-string join found 2,984 phone URLs in the classification cohort. The phone manifest identifies the released 568-feature PhishFusion model, scaler, N-gram processor, and selected-feature indices. Tables VII(a) and VIII use the same frozen fit and preprocessing. Replaying the smartphone bundle reproduces all 5,000 reference probabilities and yields 91.21\% accuracy on the 93,788-URL cohort. The phone workload yields 84.48\% accuracy. These cohorts differ in URL membership and composition.}
 
 Frozen feature definitions and learned parameters are exported to inference-only ARM ports. LightGBM 4.5.0 uses its native runtime; the other ensembles retain their learned tree, SVM, naive-Bayes, and logistic-regression functions. Every prepared input, probability, and .5-threshold label is numerically checked against its reference, followed by 60 interleaved trials: six models, five repeats, batch sizes 1 and 100. The common schedule uses seed 20261019, 20 warm-up URLs, one numerical-library thread, and a fresh process for every runtime trial. Stage times separate URL feature construction, preprocessing, and classifier inference; initialization is separate.
 
 The comparator of Roy et al. uses its 17-feature best-effort Random Forest reproduction; the TabNet label denotes its selected-descriptor stacking ensemble. The ports are not author-provided mobile applications, and RSS differences include runtime assembly and representation overhead. Thermal controls postpone trials above 40\,${}^{\circ}$C and stop the energy workload at 43\,${}^{\circ}$C or battery charge at or below 25\%.
-\end{bluechange}
+
 \begin{table}[ht]
-\centering\color{black}\small
+\centering
+\small
 \caption{Five-repeat phone runtime means. Stage costs are ms/URL; initialization is seconds and excluded from resident inference. Batch-100 costs are amortized per URL.}
 
 \begin{tabular}{lrrrrrrr}
@@ -567,13 +610,14 @@ Ebbu & 100 & 24.098 & 0.000 & 0.014 & 24.112 & 152.35 & 1.920 \\
 \end{tabular}
 \end{table}
 
-\begin{bluechange}
+
 Battery measurements use airplane mode, USB disconnected, fixed dim display (brightness 30), and periodic wake commands every eight telemetry iterations. A short continuity qualification precedes the 30 assigned workloads. Five randomized blocks contain all six models; each trial has 60 s resident-model idle, 120 s continuous batch-1 inference, and 60 s idle. Signed current polarity is qualified once, not rectified per sample. Power $P(t)=I(t)V(t)$ is integrated by the trapezoidal rule on the same boot-time clock as workload events. Gross energy divides integrated active energy by completed URLs; incremental energy subtracts time-interpolated pre/post idle power before division. Display, telemetry, wake commands, and OS overhead are present in both idle and load phases.
 
-All assigned trials retain prediction agreement. Ebbu covers 4,923--4,989 distinct URLs within its duration-limited trials; faster models cycle through the complete 5,000-URL pool. Thus, all models share the frozen ordered pool and duration protocol, not identical executed-URL counts. Loading energy is excluded. Continuous telemetry, discharge state, radio settings, temperature, clock continuity, and prediction equivalence are verified for each assigned trial. The signed-current integral is approximately twice the change in the reported charge counter, but that counter is nearly proportional to integer battery percentage. It is not an independent calibration reference; no factor-of-two rescaling is applied. Absolute fuel-gauge accuracy remains unknown.
-\end{bluechange}
+Class predictions agree across the desktop and ARM implementations in every trial. Ebbu covers 4,923--4,989 distinct URLs within its duration-limited trials; faster models cycle through the complete 5,000-URL pool. Each model processes the same ordered pool for a fixed duration; the number of completed URLs depends on throughput. Loading energy is excluded. Continuous telemetry records discharge state, radio settings, temperature, and clock continuity throughout the trials. The signed-current integral is approximately twice the change in the reported charge counter, but that counter is nearly proportional to integer battery percentage. It is not an independent calibration reference; no factor-of-two rescaling is applied. Absolute fuel-gauge accuracy remains unknown.
+
 \begin{table}[ht]
-\centering\color{black}\small
+\centering
+\small
 \caption{Phone battery-side measurements over five repeats. Power is in W; energy is in mJ/URL. SD describes repeat variability, not sensor calibration uncertainty.}
 
 \begin{tabular}{lrrrrrr}
@@ -591,18 +635,18 @@ Ebbu & 2.133 & 1.086 & 51.724 & 1.446 & 25.383 & 1.331 \\
 \end{table}
 
 \section{Detection--Resource Frontiers}
-\begin{bluechange}
+
 The primary five-dimensional comparison maximizes accuracy and minimizes FPR, batch-1 latency, peak RSS, and gross energy on the common phone workload. A model is non-dominated when no other model is at least as good in every objective and strictly better in at least one. No arbitrary objective weights are applied. LitePhish, MUDS, E2Phish, TabNet, and Ebbu form the mean-coordinate non-dominated set; MUDS dominates the reproduction of Roy et al. at these mean coordinates. The set is unchanged using F1 instead of accuracy or incremental instead of gross energy. In observed-repeat-envelope comparisons, no full five-dimensional dominance is established, reflecting resource variability. The separate batch-100 comparison uses four objectives and does not borrow batch-1 energy; all six models are non-dominated there.
 
 The accuracy--latency and accuracy--energy projections contain LitePhish, MUDS, and Ebbu on their frontiers. The FPR projections instead favor MUDS and TabNet. A projection frontier is not a substitute for full-dimensional dominance. LitePhish trades additional cost and FPR relative to MUDS for higher phishing recall; relative to Ebbu, it reduces cost while sacrificing some accuracy on this workload. These are operating choices on one device and population, not calibrated estimates of universal deployment benefit.
-\end{bluechange}
+
 \begin{figure}[ht]\centering
 \includegraphics[width=.95\textwidth]{Phone_Pareto.pdf}
-\caption{\blue{Accuracy and FPR projections against online latency and gross battery-side energy for all six models. Logarithmic cost axes retain the full observed range. Dashed segments identify projection-specific non-dominated means.}}
+\caption{Accuracy and FPR projections against online latency and gross battery-side energy for all six models. Logarithmic cost axes retain the full observed range. Dashed segments identify projection-specific non-dominated means.}
 \end{figure}
 
 \section{Supporting x86 and Repeated-Split Results}
-\begin{bluechange}
+
 The x86-64 latency and CPU-package energy protocols are separate from the physical-phone protocol. Online means URL-at-a-time inference (batch size one), not online training or live network access. The raw and compact paths use different sparse/dense assembly costs, so feature reduction is not interpreted as an isolated latency intervention. The x86 values and repeated domain-split summaries follow.
 \begin{table}[!t]
 \centering
@@ -627,35 +671,8 @@ LitePhish (Ours) & 1.91  & 232.4 & 3.999  & 5.322  & 959   & 7.02 (6.32--7.73) \
 \end{tabular}
 \end{adjustbox}
 \end{table}
-\begin{table}[!t]
-\centering
-\caption{Repeated-run stability of LitePhish on PhishFusion under domain-stratified splitting. Metrics are reported over ten independent random seeds. All values are percentages except selected features.}
-\label{tab:repeated_run_stability}
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{lccc}
-\toprule
-\textbf{Metric} & \textbf{Mean} & \textbf{Std. dev.} & \textbf{95\% CI half-width} \\
-\midrule
-Accuracy & 97.20 & 4.12 & 2.95 \\
-Precision & 97.85 & 0.71 & 0.51 \\
-Recall & 96.83 & 7.10 & 5.08 \\
-F1-score & 97.20 & 3.91 & 2.80 \\
-ROC-AUC & 99.78 & 0.37 & 0.26 \\
-PR-AUC & 99.82 & 0.27 & 0.19 \\
-MCC & 94.65 & 7.32 & 5.24 \\
-Hard-negative FPR & 2.23 & 0.52 & 0.37 \\
-Selected features & 556.1 & 13.0 & 9.3 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-\end{bluechange}
-
 \section{Instance-Level Explanations}
-\begin{bluechange}
+
 The following local decompositions complement the global SHAP analysis. Feature contributions depend on the fitted predictor and background distribution; they do not establish causal effects or immutable token reputation.
 \begin{figure}[!t]
     \centering
@@ -663,21 +680,20 @@ The following local decompositions complement the global SHAP analysis. Feature 
     \caption{Local decision decomposition. \textbf{(A)} Phishing: high TLD risk and suspicious tokens. \textbf{(B)} Legitimate: low-risk structural patterns and low entropy. \textbf{(C)} Borderline: structural risks offset by low-risk lexical and structural signals.}
 \label{fig:local_waterfall}
 \end{figure}
-\end{bluechange}
+
 
 
 \clearpage
-\section{\color{black}External Evaluation on PhreshPhish}
+\section{External Evaluation on PhreshPhish}
 \label{sec:phreshphish}
-\begin{bluechange}
 \subsection{Population and eligibility}
-PhreshPhish is a public phishing-website dataset released by Dalton et al. (arXiv:2507.10854). Its benign observations combine anonymized browsing telemetry and search-derived URLs; the released labels are retained. Dataset-level quality control does not imply individual human verification of every URL, and the curated class distribution is not an estimate of browsing prevalence. We use the released test split at version \texttt{eca603e0ecd4f698f8d4d226c088659e72681239}, containing 91,260 benign and 76,800 phishing URLs. No webpage content is retrieved or used for inference. This dataset is separate from the 93,788-URL PhishTank evaluation and the 5,000-URL resource workload.
+PhreshPhish~\cite{dalton2025phreshphish} combines phishing URLs with benign observations derived from browsing telemetry and Web search. Its public test set contains 91,260 benign and 76,800 phishing URLs. We use only the URL strings and retain the dataset annotations. The curated class distribution is not an estimate of consumer-browsing prevalence.
 
-Eligibility is determined before model evaluation. We exclude invalid or non-HTTP(S) inputs, normalized-label conflicts, later occurrences of normalized duplicates, and exact or normalized URL overlap with the complete 105,752-row PhishFusion source corpus. Normalization is used only for overlap checks: it decodes HTML entities, trims surrounding whitespace, lowercases the hostname, ignores scheme and fragment, and retains explicit ports and path/query content. An empty path is represented by ``/''. The original URL string remains the classifier input. Source overlap checks cover both UTF-8 and legacy Latin-1 interpretations of the source URLs. Table~\ref{tab:phresh_accounting} gives the resulting populations. The stricter subset additionally excludes source registered-domain overlap using a common offline Public Suffix List with private suffixes included.
+Eligibility is determined before model evaluation. We exclude invalid or non-HTTP(S) inputs, normalized-label conflicts, later occurrences of normalized duplicates, and exact or normalized URL overlap with the complete 105,752-row PhishFusion source corpus. Normalization is used only for overlap checks: it decodes HTML entities, trims surrounding whitespace, lowercases the hostname, ignores scheme and fragment, and retains explicit ports and path/query content. An empty path is represented by ``/''. The original URL string remains the classifier input. Table~\ref{tab:phresh_accounting} gives the resulting populations. The stricter subset additionally excludes source registered-domain overlap using a common offline Public Suffix List with private suffixes included.
 
 \begin{table}[!ht]
-\centering\small\color{black}
-\caption{\color{black}PhreshPhish evaluation populations. Eligibility is identical for every evaluated model.}
+\centering\small
+\caption{PhreshPhish evaluation populations. Eligibility is identical for every evaluated model.}
 \label{tab:phresh_accounting}
 \begin{tabular}{lrrr}
 \toprule
@@ -691,13 +707,13 @@ Source-domain-disjoint subset & 67,421 & 74,202 & 141,623 \\
 \end{table}
 
 \subsection{Pretrained-model comparison}
-The PhishFusion-trained LitePhish model uses its existing 568-feature representation. MUDS, E2Phish, TabNet and Ebbu retain their trained classifiers and feature preprocessing; The model of Roy et al. uses the 17-feature, 100-tree Random Forest reproduction trained on the canonical PhishFusion partition. TabNet denotes descriptor selection followed by the final stacking classifier. Ebbu retains its fixed lexical lists and gibberish-scoring state. All models use the same raw URL inputs and common eligibility masks, with a decision threshold of 0.5. No parameters, vocabularies, feature selection, or preprocessing are fitted to PhreshPhish. These comparisons concern the specified implementations, including the best-effort reproduction of Roy et al.
+The PhishFusion-trained LitePhish model uses the 568-feature representation. MUDS, E2Phish, TabNet and Ebbu retain their trained classifiers and feature preprocessing; the model of Roy et al. uses the 17-feature, 100-tree Random Forest reproduction trained on the common PhishFusion training partition. TabNet denotes descriptor selection followed by the final stacking classifier. Ebbu retains its fixed lexical lists and gibberish-scoring state. All models use the same raw URL inputs and common eligibility masks, with a decision threshold of 0.5. No parameters, vocabularies, feature selection, or preprocessing are fitted to PhreshPhish. These comparisons concern the specified implementations, including the best-effort reproduction of Roy et al.
 
 The main manuscript reports the complete URL-disjoint comparison. Table~\ref{tab:phresh_domain} reports the stricter source-domain-disjoint subset. LitePhish obtains the highest accuracy, recall, F1, and ROC-AUC among the six methods in both populations. Its F1 advantage over the strongest baseline, Ebbu, is 5.56 percentage points in the URL-disjoint cohort and 5.39 points in the domain-disjoint subset. Differences are calculated before rounding. E2Phish and MUDS provide lower false-positive rates, with lower phishing recall. These results describe complementary operating characteristics under a common threshold.
 
 \begin{table}[!ht]
-\centering\small\color{black}
-\caption{\color{black}PhreshPhish source-domain-disjoint comparison at threshold 0.5. Metrics are percentages; lower FPR is preferred.}
+\centering\small
+\caption{PhreshPhish source-domain-disjoint comparison at threshold 0.5. Metrics are percentages; lower FPR is preferred.}
 \label{tab:phresh_domain}
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -714,11 +730,11 @@ Ebbu & 80.57 & 78.51 & 86.62 & 82.36 & 86.55 & 26.10 \\
 \end{table}
 
 \subsection{Source-selected operating points}
-To examine threshold transfer, thresholds are selected exclusively from the 4,447 benign observations in the 8,278-row source-validation partition. For an FPR budget $b$, we allow at most $\lfloor b n_{\mathrm{benign}}\rfloor$ validation false positives and select the smallest representable threshold above the next descending benign score. Decisions use $p\geq t$, so boundary ties are excluded. These source-validation budgets are not constraints on the external FPR. Table~\ref{tab:phresh_thresholds} reports all four operating points for the existing 568-feature LitePhish model. No threshold is selected using external labels.
+To examine threshold transfer, thresholds are selected exclusively from the 4,447 benign observations in the 8,278-row source-validation partition. For an FPR budget $b$, we allow at most $\lfloor b n_{\mathrm{benign}}\rfloor$ validation false positives and select the smallest representable threshold above the next descending benign score. Decisions use $p\geq t$, so boundary ties are excluded. These source-validation budgets are not constraints on the external FPR. Table~\ref{tab:phresh_thresholds} reports all four operating points for the 568-feature LitePhish model. No threshold is selected using external labels.
 
 \begin{table}[!ht]
-\centering\small\color{black}
-\caption{\color{black}Source-selected LitePhish operating points on PhreshPhish. FPR, recall and F1 are percentages.}
+\centering\small
+\caption{Source-selected LitePhish operating points on PhreshPhish. FPR, recall and F1 are percentages.}
 \label{tab:phresh_thresholds}
 \begin{tabular}{lrrrrrrr}
 \toprule
@@ -736,7 +752,7 @@ Validation FPR $\leq0.1\%$ & .998473 & .49 & 31.47 & 47.67 & .60 & 31.77 & 48.02
 The stricter source threshold reduces external false positives at the expense of phishing recall. At the 0.1\% validation-FPR rule, the observed URL-disjoint FPR is 0.49\% and recall is 31.47\%; the corresponding domain-disjoint values are 0.60\% and 31.77\%. Domain-cluster bootstrap intervals use 2,000 paired resamples of registered domains, keeping URLs from each sampled domain together. They describe fixed-model variation within these curated populations rather than uncertainty across training runs or all consumer browsing. Table~\ref{tab:phresh_controlled} reports the three controlled source-trained representation conditions, whose feature construction and fitting follow Section 14.
 
 \begin{longtable}{llrrrrr}
-\caption{\color{black}Controlled source-trained representations on PhreshPhish. FPR, recall and F1 are percentages. Each representation retains its source-only fit; ``1'', ``0.5'' and ``0.1'' denote the validation FPR budget (\%).}\label{tab:phresh_controlled}\\
+\caption{Controlled source-trained representations on PhreshPhish. FPR, recall and F1 are percentages. Each representation retains its source-only fit; ``1'', ``0.5'' and ``0.1'' denote the validation FPR budget (\%).}\label{tab:phresh_controlled}\\
 \toprule
 Population & Representation & Rule & Threshold & FPR & Recall & F1 \\
 \midrule
@@ -769,6 +785,39 @@ Domain-disjoint & Identity-reduced & 0.5 & 0.931471 & 6.29 & 67.69 & 78.07 \\
 Domain-disjoint & Identity-reduced & 0.1 & 0.994989 & 1.16 & 36.57 & 53.15 \\
 \bottomrule
 \end{longtable}
-\end{bluechange}
 
+
+
+
+\begin{thebibliography}{2}
+\bibitem{dalton2025phreshphish}
+T.~Dalton, H.~Gowda, G.~Rao, S.~Pargi, A.~H.~Khodabakhshi, J.~Rombs, S.~Jou, and M.~Marwah, ``PhreshPhish: A real-world, high-quality, large-scale phishing website dataset and benchmark,'' \textit{arXiv preprint arXiv:2507.10854}, 2025. doi:~10.48550/arXiv.2507.10854.
+\end{thebibliography}
+
+
+\begin{table}[!t]
+\centering\color{black}
+\caption{Repeated-run stability of LitePhish on PhishFusion under ten domain-stratified splits ($\gamma=.30$, $\alpha=.95$). Interval half-widths use Student-$t$ with nine degrees of freedom. All values are percentages except selected features.}
+\label{tab:repeated_run_stability}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{Mean} & \textbf{Std. dev.} & \textbf{95\% CI half-width} \\
+\midrule
+Accuracy & 97.20 & 4.12 & 2.94 \\
+Precision & 97.85 & 0.71 & 0.51 \\
+Recall & 96.83 & 7.10 & 5.08 \\
+F1-score & 97.20 & 3.91 & 2.80 \\
+ROC-AUC & 99.78 & 0.37 & 0.26 \\
+PR-AUC & 99.82 & 0.27 & 0.19 \\
+MCC & 94.65 & 7.32 & 5.24 \\
+Hard-negative FPR & 2.23 & 0.52 & 0.37 \\
+Selected features & 556.1 & 13.0 & 9.29 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
 \end{document}

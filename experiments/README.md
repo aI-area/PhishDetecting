@@ -48,7 +48,7 @@ The second command checks its standard, balanced, and focal metrics against the 
 ```bash
 python -m experiments.fit_shift_representations local_results/shift/full_source --pipeline-root . --dataset your_path/PhishFusion.csv --full
 python -m experiments.verify_shift_representations local_results/shift/full_source --runner experiments/fit_shift_representations.py --pipeline-root . --dataset your_path/PhishFusion.csv
-python -m experiments.audit_shift_datasets local_results/shift/audit_v2 --source your_path/PhishFusion.csv --snapshot your_path/snapshot.csv --phishtank your_path/Phishtank/PhishTank.csv
+python -m experiments.prepare_shift_cohorts local_results/shift/cohort_eligibility --source your_path/PhishFusion.csv --snapshot your_path/snapshot.csv --phishtank your_path/Phishtank/PhishTank.csv
 python -m experiments.evaluate_shift_conditions local_results/shift local_results/shift/evaluation --pipeline-root . --dataset your_path/PhishFusion.csv --reference-root your_path/reference_experiments
 ```
 

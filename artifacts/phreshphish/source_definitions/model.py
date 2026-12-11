@@ -123,7 +123,7 @@ class FocalLossLGBM(LGBMClassifier):
 #class FocalLossLGBM(LGBMClassifier):
 #    """
 #    LightGBM with custom focal loss (GPU Enabled).
-#    Mathematically verified to satisfy Reviewer 3 (Chain Rule applied to Logits).
+#    Apply the chain rule with respect to the logits.
 #    """
 #
 #    def __init__(

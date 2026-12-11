@@ -1,0 +1,24 @@
+{
+  "phone_qualification_max_abs_error": 0.0,
+  "phone_rows": 5000,
+  "full_cohort_rows": 93788,
+  "historical_decision_disagreements": 1755,
+  "full_cohort_phone_model_metrics": {
+    "accuracy": 0.9121422783298503,
+    "precision": 0.8695614472457673,
+    "recall": 0.9474902562891224,
+    "f1": 0.9068547657804304,
+    "roc_auc": 0.9619345582576424
+  },
+  "tree_count": 243,
+  "threshold": 0.5,
+  "files": {
+    "model.txt": "3955e030aa2a68b6e97bf6fa4ae31d6bba2a01d1192e6377e4064d5226838edf",
+    "metadata.json": "bbb50280abcae68f3f0f4e6e0d0480f9d2aefe4c7de09b49c45d87328c56ac0a",
+    "feature_extraction.py": "05c5b501d331af2a45b5af7fe67f39cfcdf9d164e83180585450634eda39072c",
+    "utils.py": "68db22c3db3728d144f732b1d029be499c68fbc709a00146f422fd9850be0b20",
+    "constants.py": "cfff3f40fb372b86c12910e64bcde545968c0fe3863c1da1e9dc10992908ef0e",
+    "public_suffix_list.dat": "576045ccc24d4939c7f68d7228e10cb274db1f9450d72c216cf79636a52a15cd",
+    "reference.npz": "9d195faffbccc17dab2715721dae9b14721d97744cf8a4d424674da38c373516"
+  }
+}

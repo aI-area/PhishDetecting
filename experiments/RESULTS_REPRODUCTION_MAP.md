@@ -5,11 +5,11 @@ Table numbers refer to the 12-page main manuscript. The supporting methods and a
 | Display | Analysis | Inputs and outputs |
 |---|---|---|
 | II | Dataset composition | Four datasets and the descriptive union; `results/dataset_composition.csv`, `results/union_flow.csv` |
-| III | Internal detection | Shared domain-disjoint partitions; model-specific runners and phishing-class metrics. The Roy implementation is its 17-manual-feature Random Forest configuration, not the separate published TF–IDF configuration. |
-| IV / Fig. 3 | Four source–target transfers | Source-trained classifiers; original target row order; `results/cross_dataset_roc_points.csv.gz` contains all 44 curves. |
+| III | Internal detection | Shared held-out rows by dataset, scores, split assignments, and metrics in `results/evaluations/internal/`. |
+| IV / Fig. 3 | Four source–target transfers | Source-trained classifiers; original target row order; `results/cross_dataset_roc_points.csv.gz` contains all 44 curves. Baseline transfer scores are in `results/evaluations/transfer/`. |
 | V | Six matched-budget selectors | Same 5,086 source-trained candidates and identical downstream model; ten selector seeds 42–51; common 11,376 test rows; `results/selector_summary.csv`, `selector_per_seed.csv`, `selector_predictions.csv.gz` |
-| VI | Fixed-threshold imbalance | Ten paired seeds, fixed 568-column representation, three training ratios; `results/objective_per_seed.csv`, `objective_summary.csv`, `objective_predictions/`, `objective_partitions.npz` |
-| VII(a) | External PhishTank detection | 93,788 PhishTank/Common Crawl URLs; `results/roy_external_predictions.csv`; external evaluators |
+| VI | Fixed-threshold imbalance | Ten paired seeds, fixed 568-column representation, three training ratios; `results/evaluations/focal_weighting/` contains the 12-contrast F1 family; `results/objective_per_seed.csv`, `objective_summary.csv`, `objective_predictions/`, `objective_partitions.npz` |
+| VII(a) | External PhishTank detection | 93,788 PhishTank/Common Crawl URLs; `results/evaluations/external/`; LitePhish uses the frozen smartphone fit and preprocessing. |
 | VII(b) | External PhreshPhish detection | `dataset/PhreshPhish/`; `results/phreshphish/`; `experiments/phreshphish/` |
 | VIII | Physical ARM smartphone | Six models; 60 fresh-process runtime trials and 30 separate battery trials; `results/phone_predictions.csv`, `phone_runtime_trials.csv`, `phone_energy_trials.csv`, `phone_energy_summary.csv`, `phone_quality_resources.csv` |
 | IX | Distribution shift | Three source-trained conditions; common source test and eligible full-URL targets; `results/distribution_shift_summary.csv` |
