@@ -7,6 +7,7 @@
 | [External](external) | Predictions and paired comparisons on 93,788 PhishTank/Common Crawl URLs. LitePhish uses the frozen 568-feature fit and preprocessing used in the smartphone benchmark. |
 | [Focal weighting](focal_weighting) | Seed-level results and 12 paired F1 contrasts across training ratios, threshold rules, and baselines. |
 | [Repeated splits](repeated_splits) | Results from ten PhishFusion domain-group splits and Student-t interval half-widths. |
+| [Compactness](compactness/held_out_evaluation.json) | Held-out detection metrics and fitted-artifact checksums for the raw and compact PhishFusion models. |
 | [Temporal](temporal) | Predictions for 290 phishing URLs and the recall calculation against the 11,376-row PhishFusion reference partition. |
 
 Label 1 denotes phishing. Threshold-dependent metrics use a cutoff of 0.5 unless a record specifies a validation-selected threshold. Internal test positions are zero-based within each archived split. Transfer prediction positions are zero-based in target order. The transfer metrics file reports the fraction of URL strings that match the corresponding target file exactly.

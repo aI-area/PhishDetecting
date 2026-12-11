@@ -69,7 +69,7 @@ The 105,752-row PhishFusion partition used for the representation studies is [`m
 | Table VIII | Physical smartphone quality and resources | `experiments/android/`; `results/phone_*.csv` |
 | Table IX | Source-only distribution-shift alternatives | `fit_shift_representations.py`, `evaluate_shift_conditions.py`; `results/distribution_shift_summary.csv` |
 | Figure 5 | Detection–resource frontiers | `summarize_phone_tradeoffs.py`; `results/pareto_*.csv` |
-| Table X | Paired raw/compact representations | Compactness runners; `results/compactness_resources.csv` |
+| Table X | Paired raw/compact representations | `results/evaluations/compactness/`, `results/compactness_resources.csv` |
 
 See the [workflow guide](experiments/README.md), [configuration](experiments/LITEPHISH_CONFIGURATION.md), and [results map](experiments/RESULTS_REPRODUCTION_MAP.md) for exact scopes and commands. A lightweight independent check of the retained CSV/NPZ records is available with:
 

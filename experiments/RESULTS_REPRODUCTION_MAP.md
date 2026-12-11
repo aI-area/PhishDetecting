@@ -14,7 +14,7 @@ Table numbers refer to the 12-page main manuscript. The supporting methods and a
 | VIII | Physical ARM smartphone | Six models; 60 fresh-process runtime trials and 30 separate battery trials; `results/phone_predictions.csv`, `phone_runtime_trials.csv`, `phone_energy_trials.csv`, `phone_energy_summary.csv`, `phone_quality_resources.csv` |
 | IX | Distribution shift | Three source-trained conditions; common source test and eligible full-URL targets; `results/distribution_shift_summary.csv` |
 | Fig. 5 | Detection–resource analysis | Unrounded common-phone quality and cost; `results/pareto_membership.csv`, `pareto_pairwise_dominance.csv` |
-| X | Raw/compact pair | Seed 42, fixed source split and model settings; `results/compactness_resources.csv` |
+| X | Raw/compact pair | Seed 42, fixed source split and model settings; `results/evaluations/compactness/held_out_evaluation.json`, `results/compactness_resources.csv` |
 
 ## Supporting analyses
 

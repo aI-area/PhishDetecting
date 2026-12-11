@@ -1,0 +1,72 @@
+{
+  "dataset": {
+    "name": "PhishFusion.csv",
+    "rows": 105752,
+    "sha256": "c8af8da76bb6a521fcb7515eab802fec450dd10eafdfb49593096dcc07f1de8c"
+  },
+  "split": {
+    "train_rows": 86098,
+    "validation_rows": 8278,
+    "test_rows": 11376,
+    "method": "released PhishingDetector domain-stratified split",
+    "manifest": "manifests/PhishFusion.csv",
+    "manifest_sha256": "4f40f45ba2a291001d3869666182408781d54afbe43c1db70aad35133bbdb0de"
+  },
+  "shared": {
+    "handcrafted_features": 86,
+    "raw_ngram_vocabulary": 56515,
+    "raw_features": 56601,
+    "filtered_ngram_features": 5000,
+    "compact_features": 568,
+    "gamma": 0.3,
+    "alpha": 0.95,
+    "n_estimators": 500,
+    "random_seed": 42,
+    "handcrafted_extraction_seconds_all_rows": 218.84564595576376,
+    "processor_sha256": "c2e1d3c4fa02fc9fe334235f24de4890ad1eba102bddad52f7fa30c447e70f39",
+    "selected_indices_sha256": "cbc27d6c02a087847e9f40aef3ec6e67ee19ad4735401e6783b06ec973447fae",
+    "python": "3.9.20"
+  },
+  "configurations": {
+    "raw_56601": {
+      "feature_count": 56601,
+      "train_rows": 86098,
+      "test_rows": 11376,
+      "matrix_kind": "sparse_csr",
+      "scaler_with_mean": false,
+      "scaling_seconds": 4.9942057859152555,
+      "training_seconds": 70.31496647791937,
+      "metrics": {
+        "accuracy": 0.9746835443037974,
+        "precision": 0.9869333763510244,
+        "recall": 0.9672727272727273,
+        "f1": 0.9770041520281061,
+        "roc_auc": 0.9973393911744475
+      },
+      "fitted_artifact_sha256": {
+        "model.joblib": "4f426f0c168ff046942389cbd342b2d3161647bf56cc93259dfd37a91a9abf82",
+        "scaler.joblib": "53499d44b80b1050206f1a0a84d5bb9c8b68764b3a988728883fc264e126835c"
+      }
+    },
+    "compact_568": {
+      "feature_count": 568,
+      "train_rows": 86098,
+      "test_rows": 11376,
+      "matrix_kind": "dense_float32",
+      "scaler_with_mean": true,
+      "scaling_seconds": 2.324609436094761,
+      "training_seconds": 15.427477066870779,
+      "metrics": {
+        "accuracy": 0.977232770745429,
+        "precision": 0.9843500479080166,
+        "recall": 0.9745454545454545,
+        "f1": 0.9794232144275841,
+        "roc_auc": 0.9976943476930565
+      },
+      "fitted_artifact_sha256": {
+        "model.joblib": "390c0ab98ccc2ab949d00a77f4c3c698568290d604c1757ed286dc0ed00403db",
+        "scaler.joblib": "d933dcfda3ee709f89ae859b586d8c873f085bd3bb09e70cf933130ce837f64c"
+      }
+    }
+  }
+}
